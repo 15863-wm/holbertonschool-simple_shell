@@ -78,4 +78,4 @@ Pipes, redirections, semicolons, quotes, variables and wildcards are not support
 ## Authors
 
 - Wafa Alsahli
-- Mohammed Babtain
+- Mohammed Albabtain
