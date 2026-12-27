@@ -21,12 +21,13 @@ char *get_path(void)
  * search_path - looks for a command in every directory of PATH
  * @command: the command name
  *
- * Return: the full path (must be freed), or NULL if not found
+ * Return: the full path (must be freed) of the first file that can run,
+ * else of a file that cannot run, or NULL if not found
  */
 char *search_path(char *command)
 {
 	char *dir = get_path();
-	char *full;
+	char *full, *denied = NULL;
 	struct stat st;
 	int len;
 
@@ -35,7 +36,7 @@ char *search_path(char *command)
 		len = strcspn(dir, ":");
 		full = malloc(len + strlen(command) + 3);
 		if (full == NULL)
-			return (NULL);
+			break;
 
 		/* an empty directory in PATH means the current one */
 		if (len == 0)
@@ -43,16 +44,24 @@ char *search_path(char *command)
 		else
 			sprintf(full, "%.*s/%s", len, dir, command);
 
-		if (stat(full, &st) == 0 && S_ISREG(st.st_mode) &&
-		    access(full, X_OK) == 0)
-			return (full);
+		if (stat(full, &st) == 0 && S_ISREG(st.st_mode))
+		{
+			if (access(full, X_OK) == 0)
+			{
+				free(denied);
+				return (full);
+			}
+			/* like sh, keep it to report "Permission denied" */
+			if (denied == NULL)
+				denied = strdup(full);
+		}
 		free(full);
 
 		dir = strchr(dir, ':');
 		if (dir != NULL)
 			dir++;
 	}
-	return (NULL);
+	return (denied);
 }
 
 /**
